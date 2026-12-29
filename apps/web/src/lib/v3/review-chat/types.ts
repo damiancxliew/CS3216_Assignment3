@@ -17,6 +17,8 @@ export const reviewChatInput = z.discriminatedUnion("pass", [
     pass: z.literal("draft"),
     version: z.number().int().nonnegative(),
     edits: z.array(V3Edit).max(2000),
+    /** What the teacher is looking at in the preview, in plain text. */
+    context: z.string().max(6000).optional(),
   }),
 ]);
 export type ReviewChatInput = z.infer<typeof reviewChatInput>;
@@ -24,10 +26,16 @@ export type ReviewChatProposal =
   | { pass: "sources"; removedSourceIds: string[] }
   | { pass: "skeleton"; skeleton: SkeletonShape }
   | { pass: "details" | "endings" | "reveal" | "draft"; edits: V3Edit[] };
+export type ReviewChatGroup = {
+  label: string;
+  edits: number[];
+  preview: number[];
+};
 export type ReviewChatResult =
   | {
       ok: true;
       preview: { label: string; before: string; after: string }[];
+      groups?: ReviewChatGroup[];
       notes: string;
       proposal: ReviewChatProposal | null;
       state: BriefStateV3;

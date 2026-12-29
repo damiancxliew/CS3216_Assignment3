@@ -1,18 +1,15 @@
 "use client";
 
-import { Check, ChevronLeft, ChevronRight, ScrollText, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, ScrollText, X } from "lucide-react";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import styles from "@/components/play/document-reader.module.css";
+import { openPlayDialog, useModalDialogs } from "@/components/play/dialog-mode";
 
 export function V3ScrollDialog({
   eyebrow,
   title,
   kicker,
-  footerText,
-  footerSaved = false,
   closeLabel,
-  buttonLabel = "Roll up scroll",
-  footerActions,
   onClose,
   navigation,
   banner,
@@ -21,11 +18,7 @@ export function V3ScrollDialog({
   eyebrow: string;
   title: string;
   kicker?: string;
-  footerText: string;
-  footerSaved?: boolean;
   closeLabel: string;
-  buttonLabel?: string;
-  footerActions?: ReactNode;
   onClose: () => void;
   navigation?: {
     items: { id: string; name: string }[];
@@ -37,30 +30,33 @@ export function V3ScrollDialog({
   children: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const modal = useModalDialogs();
   const titleId = useId();
   const selectedIndex = navigation?.items.findIndex((item) => item.id === navigation.selectedId) ?? -1;
 
   useEffect(() => {
     const previousFocus = document.activeElement;
     const previousOverflow = document.body.style.overflow;
-    const modal = dialog.current!;
+    const element = dialog.current!;
     document.body.style.overflow = "hidden";
-    modal.showModal();
+    openPlayDialog(element, modal);
     return () => {
-      modal.close();
+      element.close();
       document.body.style.overflow = previousOverflow;
       if (previousFocus instanceof HTMLElement && previousFocus.isConnected) {
         previousFocus.focus({ preventScroll: true });
       }
     };
-  }, []);
+  }, [modal]);
 
   return (
     <dialog
       ref={dialog}
       className={styles.dialog}
+      style={modal ? undefined : { zIndex: 60 }}
       aria-labelledby={titleId}
       onCancel={onClose}
+      onKeyDown={modal ? undefined : (event) => { if (event.key === "Escape") { event.preventDefault(); onClose(); } }}
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -113,13 +109,6 @@ export function V3ScrollDialog({
             <div className={styles.divider} aria-hidden="true"><span>◆</span></div>
             {children}
           </div>
-          <footer className={styles.footer}>
-            <p>
-              {footerSaved ? <Check size={17} aria-hidden="true" /> : <ScrollText size={17} aria-hidden="true" />}
-              {footerText}
-            </p>
-            {footerActions ?? <button type="button" className={styles.button} onClick={onClose}>{buttonLabel}</button>}
-          </footer>
         </div>
         <div className={styles.roller} aria-hidden="true" />
       </section>
